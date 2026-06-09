@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [unreleased]
 ### Fixed
 - Minor typos and updates to docstrings.
+### Changed
+- Enable inference of `CountsMatrixModel`s from read-alignment features.
 
 ## [v2.2.2]
 ### Added
