@@ -4,7 +4,8 @@ import queue
 import threading
 from timeit import default_timer as now
 
-from medaka.architectures.base_classes import ReadLevelFeaturesModel
+from medaka.architectures.base_classes import (
+    CountsMatrixModel, ReadLevelFeaturesModel)
 import medaka.common
 import medaka.datastore
 import medaka.features
@@ -24,9 +25,15 @@ def run_prediction(
     loader = DataLoader(
         bam, regions, batch_size,
         batch_cache_size=8, bam_workers=bam_workers,
-        feature_encoder=feature_encoder,
-        chunk_len=chunk_len, chunk_overlap=chunk_ovlp,
-        enable_chunking=enable_chunking)
+        batcher_kwargs=dict(
+            counts_matrix=(
+                isinstance(model, CountsMatrixModel) and
+                isinstance(feature_encoder,
+                           medaka.features.ReadAlignmentFeatureEncoder))),
+        samplegen_kwargs=dict(
+            feature_encoder=feature_encoder,
+            chunk_len=chunk_len, chunk_overlap=chunk_ovlp,
+            enable_chunking=enable_chunking))
 
     total_region_mbases = sum(r.size for r in regions) / 1e6
     logger.info(
@@ -260,7 +267,7 @@ class DataLoader(object):
 
     def __init__(
             self, bam, regions, batch_size, batch_cache_size=8,
-            bam_workers=2, **kwargs):
+            bam_workers=2, batcher_kwargs={}, samplegen_kwargs={}):
         """Initialise data loading.
 
         Once constructed, iterating over this object will yield
@@ -273,14 +280,17 @@ class DataLoader(object):
         :param batch_cache_size: maximum number of inference batches
             to preload.
         :param bam_workers: number of worker threads for `.bam` reading.
-        :param kwargs: keyword arguments to use when creating
-            `features.SampleGenerator` instances.
+        :param batcher_kwargs: dict of keyword arguments to be passed to the
+            batch collater function.
+        :param samplegen_kwargs: dict of keyword arguments to use when
+            creating `features.SampleGenerator` instances.
         """
         self.logger = medaka.common.get_named_logger('DLoader')
         self.bam = bam
         self.batch_size = batch_size
         self.bam_workers = bam_workers
-        self.kwargs = kwargs
+        self.batcher_kwargs = batcher_kwargs
+        self.samplegen_kwargs = samplegen_kwargs
 
         # Memory use is dominated by number of workers as each will
         # produce many batches in one shot. We make workers
@@ -360,7 +370,7 @@ class DataLoader(object):
                 break
             else:
                 samples, remain = self._run_region(
-                    self.bam, region, **self.kwargs)
+                    self.bam, region, **self.samplegen_kwargs)
                 for sample in samples:
                     self._samples.put(sample)
                 self.remainders.extend(remain)
@@ -398,6 +408,6 @@ class DataLoader(object):
         for data in medaka.common.grouper(
                 self._get_samples(), self.batch_size):
 
-            batch = medaka.torch_ext.Batch.collate(data)
+            batch = medaka.torch_ext.Batch.collate(data, **self.batcher_kwargs)
             self._batches.put((data, batch))
         self._batches.put(StopIteration)
