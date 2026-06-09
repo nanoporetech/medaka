@@ -190,8 +190,7 @@ def predict(args):
             msg = (
                 "WARNING: Using a read level features model on a CPU. This is "
                 "expected to be slow. To improve performance, consider "
-                "running on a GPU or using a counts matrix model, by "
-                "passing the '--fast' to medaka_consensus.")
+                "running on a GPU or using a counts matrix model.")
             logger.warning(msg)
 
     logger.info("Model device: {}".format(model.device()))
