@@ -304,7 +304,7 @@ trimmed_reads retrieve_trimmed_reads(
     sam_hdr_t *hdr = bam_set->hdr;
 
 
-    // setup bam interator
+    // setup bam iterator
     mplp_data *data = xalloc(1, sizeof(mplp_data), "pileup init data");
     data->fp = fp; data->hdr = hdr; data->iter = bam_itr_querys(idx, hdr, region);
     data->min_mapQ = min_mapq; memcpy(data->tag_name, tag_name, 2); data->tag_value = tag_value;

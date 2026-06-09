@@ -250,8 +250,8 @@ class TestSample(unittest.TestCase):
         #   reverse_overlap = 'The end of s2 overlaps the start of s1.'
         #   forward_abutted = 'The end of s1 abuts the start of s2.'
         #   reverse_abutted = 'The end of s2 abuts the start of s1.'
-        #   forward_gapped = 's2 follows s1 with a gab inbetween.'
-        #   reverse_gapped = 's1 follows s2 with a gab inbetween.'
+        #   forward_gapped = 's2 follows s1 with a gap inbetween.'
+        #   reverse_gapped = 's1 follows s2 with a gap inbetween.'
         #   s2_within_s1 = 's2 is fully contained within s1.'
         #   s1_within_s2 = 's1 is fully contained within s2.'
 
