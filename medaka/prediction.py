@@ -389,8 +389,8 @@ class DataLoader(object):
             else:
                 if res is StopIteration:
                     nstops += 1
+                    self._samples.task_done()
                     if nstops == self.bam_workers:
-                        self._samples.task_done()
                         break
                 else:
                     yield res

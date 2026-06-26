@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Indexing error in `get_argmax_preds_from_pileup`.
 - Minor typos and updates to docstrings.
 - Fixed loading of default model for training when no model is provided.
+- Correctly emit a `task_done` event for all samples in Dataloader queue.
 ### Changed
 - Enable inference of `CountsMatrixModel`s from read-alignment features.
 
