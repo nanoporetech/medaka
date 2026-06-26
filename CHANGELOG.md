@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 ### Fixed
+- Stop emitting abpoa import warnings for non-tandem functions.
 - Correct strand direction for `Sample.counts_matrix` calculated from read-alignment
   features.
 - Indexing error in `get_argmax_preds_from_pileup`.

@@ -2,7 +2,6 @@
 import functools
 import os
 import subprocess
-import sys
 
 from packaging.version import Version
 
@@ -11,15 +10,7 @@ __version__ = "2.2.2"
 try:
     import pyabpoa as abpoa
 except ImportError:
-    sys.stderr.write(
-        "Cannot import pyabpoa, some features may not be available.\n")
     abpoa = None
-try:
-    import wurlitzer
-except ImportError:
-    sys.stderr.write(
-        "Cannot import wurlitzer, some features may not be available.\n")
-    wurlitzer = None
 
 
 def check_minimap2_version():

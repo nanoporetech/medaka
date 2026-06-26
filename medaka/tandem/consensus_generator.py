@@ -17,7 +17,6 @@ from timeit import default_timer as now
 
 import pysam
 
-from medaka import abpoa
 import medaka.common
 import medaka.smolecule
 from medaka.tandem.abpoa_utils import run_abpoa_consensus
@@ -26,6 +25,7 @@ from medaka.tandem.io import SpanningReadsExtractor
 from medaka.tandem.polisher import Polisher
 from medaka.tandem.record_name import RecordName
 from medaka.tandem.spanning_read_clusterer import SpanningReadClusterer
+from medaka.tandem.tandem import abpoa
 
 
 def _enable_faulthandler():
