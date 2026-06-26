@@ -6,10 +6,13 @@ import os
 import re
 import sys
 
+try:
+    import pyabpoa as abpoa
+except ImportError:
+    abpoa = None
 from packaging.version import Version
 import pysam
 
-from medaka import abpoa
 import medaka.common
 import medaka.medaka
 import medaka.models
