@@ -477,7 +477,7 @@ def get_argmax_preds_from_pileup(pileup):
     """
     b2i = medaka.common.base2index
     # slice pileup and sum for reverse and forward base counts
-    b = pileup[:, b2i['a']:b2i['t']+1] + pileup[:, b2i['A']:b2i['G']+1]
+    b = pileup[:, b2i['a']:b2i['t']+1] + pileup[:, b2i['A']:b2i['T']+1]
     # sum deletion counts (indexing in this way retains correct shape)
     d = pileup[:, b2i['d']:b2i['d']+1] + pileup[:, b2i['D']:b2i['D']+1]
     out = np.concatenate(
