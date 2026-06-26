@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Correct strand direction for `Sample.counts_matrix` calculated from read-alignment
   features.
 - Minor typos and updates to docstrings.
+- Fixed loading of default model for training when no model is provided.
 ### Changed
 - Enable inference of `CountsMatrixModel`s from read-alignment features.
 
