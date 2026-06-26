@@ -71,23 +71,23 @@ def run_training(
     logger = medaka.common.get_named_logger('RunTraining')
 
     time_steps, feat_dim = batcher.feature_shape[0:2]
-    if model_fp.endswith('.gz') or model_fp.endswith('.hdf'):
+    if model_fp is None or model_fp.endswith('toml'):
+        if model_fp is None:
+            model_dict = medaka.models.DEFAULT_MODEL_DICT
+            logger.info("No model file given, using default.")
+        else:
+            model_dict = toml.load(model_fp)
+            logger.info("Loading model config from {}".format(model_fp))
+        partial_model_function = functools.partial(
+            medaka.models.model_from_dict, model_dict
+        )
+        model = partial_model_function().to('cuda')
+    elif model_fp.endswith('.gz') or model_fp.endswith('.hdf'):
         msg = "Loading pretrained model from model store: {}"
         logger.info(msg.format(model_fp))
         model_store = medaka.models.open_model(model_fp)
         partial_model_function = model_store.get_meta('model_function')
         model = model_store.load_model(device='cuda')
-    elif model_fp is None or model_fp.endswith('toml'):
-        if model_fp is None:
-            model_dict = medaka.models.DEFAULT_MODEL_DICT
-            msg = "No model file given, using default."
-        else:
-            msg = f"Loading model config from {model_fp}"
-            model_dict = toml.load(model_fp)
-        partial_model_function = functools.partial(
-            medaka.models.model_from_dict, model_dict
-        )
-        model = partial_model_function().to('cuda')
     else:
         raise ValueError(f"Unknown model file type: {model_fp}")
 
