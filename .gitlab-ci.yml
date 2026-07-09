@@ -260,11 +260,11 @@ push-pypi:
     setup-gh-repo:
         - git config --global user.email "research.git@nanoporetech.com"
         - git config --global user.name "ontresearch"
+        - gh auth setup-git --hostname github.com
         - gh auth status  # check auth status
 
 # Send all tags matching vX.Y.Z to github (code and release)
 push-github:
-    image: ${UBUNTU_IMAGE}:24.04  # if not set, resolves to 20.04 which is missing uv index
     variables:
         GH_NAMESPACE: "nanoporetech"
         GH_TOKEN: ${RESEARCH_BOT_GH_TOKEN}
