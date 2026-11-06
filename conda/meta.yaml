@@ -20,16 +20,19 @@ requirements:
   host:
     - {{ compiler('c') }}
     - coreutils
-    - python
+    - python >=3.11,<3.14
+    # pyabpoa requires <3.14
     - cffi
     # this is forced, to help along conda resolving deps
     - htslib >=1.20
     # don't understand why this is needed, but it is to get zlib.h
     # when using htslib >=1.20
+    - setuptools
+    - wheel
     - zlib
     - xz
   run:
-    - python
+    - python >=3.11,<3.14
     # python requirements, ordered as requirement.txt for convenience
     - cffi
     - python-edlib

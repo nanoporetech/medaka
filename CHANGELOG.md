@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Correctly emit a `task_done` event for all samples in Dataloader queue.
 ### Changed
 - Enable inference of `CountsMatrixModel`s from read-alignment features.
+### Removed
+- Python 3.10 support (EOL).
 
 ## [v2.2.2]
 ### Added
