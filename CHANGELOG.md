@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Minor typos and updates to docstrings.
 - Fixed loading of default model for training when no model is provided.
 - Correctly emit a `task_done` event for all samples in Dataloader queue.
+- Fix GRUModel not respecting output channels, preventing loading of legacy SNP models.
+- Fix majority vote model to use `model_from_dict`.
+- Fix test loading of models to correctly propagate errors from threads.
 ### Changed
 - Enable inference of `CountsMatrixModel`s from read-alignment features.
 ### Removed

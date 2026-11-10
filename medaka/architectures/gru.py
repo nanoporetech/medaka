@@ -51,7 +51,7 @@ class GRUModel(base_classes.CountsMatrixModel):
             batch_first=True,
         )
         self.linear = torch.nn.Linear(
-            2 * gru_size if bidirectional else gru_size, 5
+            2 * gru_size if bidirectional else gru_size, self.num_classes
         )
         self.normalise = True
 
