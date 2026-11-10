@@ -183,6 +183,8 @@ archived_models = [
     "r1041_e82_400bps_sup_v5.2.0_rl_lstm384_no_dwells",
     "r1041_e82_400bps_hac_v6.0.0_rl_lstm384_dwells",
     "r1041_e82_400bps_hac_v6.0.0_rl_lstm384_no_dwells",
+    # majority vote
+    "majority_vote"
 ]
 
 bact_methyl_model = 'r1041_e82_400bps_bacterial_methylation'
@@ -195,7 +197,7 @@ bact_methyl_compatible_models = [
 ]
 
 # Previous models that have not been converted to v2.0 format. Attempting to
-# load any of these sohuld lead to an error message instructing the user to
+# load any of these should lead to an error message instructing the user to
 # use v1.x.
 deprecated_models = [
     # r9 consensus
