@@ -149,7 +149,7 @@ class GenotypeData(dict):
     """Represent a genotype.
 
     The class serves only to ensure that the GT
-    key comes first in the resulting dictionary.i
+    key comes first in the resulting dictionary.
     """
 
     def __init__(self, GT, **kwargs):

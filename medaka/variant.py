@@ -181,7 +181,7 @@ def variants_from_hdf(args):
     """Entry point for variant calling from HDF5 files.
 
     A `LabelScheme` read from HDF must define both a `decode_variants`
-    and `decode_consnesus` method. The latter is used with `join_samples`
+    and `decode_consensus` method. The latter is used with `join_samples`
     to detect multi-locus variants spanning `Sample` slice boundaries.
 
     """
