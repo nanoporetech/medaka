@@ -146,7 +146,7 @@ Help
 
 © 2018- Oxford Nanopore Technologies Ltd.
 
-`medaka` is distributed under the terms of the Oxford Nanopore Technologies PLC. Public License Version 1.0
+`medaka` is distributed under the terms of the Oxford Nanopore Technologies PLC. Public License Version 2.0
 
 **Research Release**
 

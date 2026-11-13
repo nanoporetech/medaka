@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix majority vote model to use `model_from_dict`.
 - Fix test loading of models to correctly propagate errors from threads.
 ### Changed
+- License updated to Oxford Nanopore Technologies PLC. Public License Version 2.0.
 - Enable inference of `CountsMatrixModel`s from read-alignment features.
 ### Removed
 - Python 3.10 support (EOL).
