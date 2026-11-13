@@ -245,24 +245,26 @@ will print the model that automatic model selection will use.
 **Bacterial and plasmid sequencing**
 
 For native data with bacterial modifications, such as bacterial isolates,
-metagenomic samples, or plasmids expressed in bacteria, there is a research
-model that shows improved consensus accuracy. This model is compatible with
+metagenomic samples, or plasmids expressed in bacteria, there are targeted models
+which show improved consensus accuracy. These models are compatible with
 several basecaller versions for the R10 chemistries. By adding the flag `--bacteria`
-the bacterial model will be selected if it is compatible with the input basecallers:
+the latest bacterial model will be selected if it is compatible with the input basecaller:
 
 ```
 medaka_consensus -i ${BASECALLS} -d ${DRAFT} -o ${OUTDIR} -t ${NPROC} --bacteria
 ```
 
-A legacy default model will be used if the bacterial model is not compatible with
-the input files. The model selection can be confirmed by running:
+If the bacterial model is not compatible with the input files, or if the compatibility
+cannot be determined (for example if basecaller version information is missing), the script
+will exit with an error. The model selection can also be confirmed by running:
 
 ```
 medaka tools resolve_model --auto_model consensus_bacteria <input.bam/input.fastq>
 ```
 
-which will display the model `r1041_e82_400bps_bacterial_methylation` if
-compatible or the default model name otherwise.
+which will display the model name if resolution is successful. Bacterial models can also be
+selected by name, for example `-m r1041_e82_400bps_bacterial_methylation_v2` to use the latest
+model or `-m r1041_e82_400bps_bacterial_methylation` to use the older model.
 
 **Read-level models**
 
