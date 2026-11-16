@@ -1,5 +1,6 @@
 
-![Oxford Nanopore Technologies logo](https://github.com/nanoporetech/medaka/raw/master/images/ONT_logo_590x106.png)
+
+<img src="https://github.com/nanoporetech/medaka/blob/v2.3.0/images/ONT_2Line_Black_RGB.png" alt="Oxford Nanopore Technologies logo" height="128">
 
 
 Medaka
