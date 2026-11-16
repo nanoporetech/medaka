@@ -5,7 +5,7 @@ import subprocess
 
 from packaging.version import Version
 
-__version__ = "2.2.2"
+__version__ = "2.3.0"
 
 try:
     import pyabpoa as abpoa
