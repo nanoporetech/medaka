@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [unreleased]
+## [v2.3.0]
 ### Added
 - Consensus polishing models for the v6.1.0 dorado hac model.
 - Updated version of the bacterial polishing model,`r1041_e82_400bps_bacterial_methylation_v2`.
