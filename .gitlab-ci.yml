@@ -43,6 +43,8 @@ deploy-checks:
     stage: test
     variables:
         LICENSE_FILE: "ONT2-LICENSE"
+        CI_PROJECT_ROOT_NAMESPACE: "epi2melabs"   # needed to lookup gleeok repo
+        GLEEOK_PYTHON_VERSION: "3.12"
     script:
         - !reference [.check, python-version]
         - !reference [.check, changelog]
@@ -247,6 +249,8 @@ push-github:
         GH_NAMESPACE: "nanoporetech"
         GH_TOKEN: ${RESEARCH_BOT_GH_TOKEN}
         GITHUB_AUTH_SCOPES: ""
+        CI_PROJECT_ROOT_NAMESPACE: "epi2melabs"   # needed to lookup gleeok repo
+        GLEEOK_PYTHON_VERSION: "3.12"
     
 
 # Deploy to conda - need to rebuild because the template code
