@@ -80,14 +80,20 @@ def run_training(
     elif model_fp is None or model_fp.endswith('toml'):
         if model_fp is None:
             model_dict = medaka.models.DEFAULT_MODEL_DICT
-            msg = "No model file given, using default."
+            logger.info("No model file given, using default.")
         else:
-            msg = f"Loading model config from {model_fp}"
             model_dict = toml.load(model_fp)
+            logger.info("Loading model config from {}".format(model_fp))
         partial_model_function = functools.partial(
             medaka.models.model_from_dict, model_dict
         )
         model = partial_model_function().to('cuda')
+    elif model_fp.endswith('.gz') or model_fp.endswith('.hdf'):
+        msg = "Loading pretrained model from model store: {}"
+        logger.info(msg.format(model_fp))
+        model_store = medaka.models.open_model(model_fp)
+        partial_model_function = model_store.get_meta('model_function')
+        model = model_store.load_model(device='cuda')
     else:
         raise ValueError(f"Unknown model file type: {model_fp}")
 
@@ -477,7 +483,7 @@ def get_argmax_preds_from_pileup(pileup):
     """
     b2i = medaka.common.base2index
     # slice pileup and sum for reverse and forward base counts
-    b = pileup[:, b2i['a']:b2i['t']+1] + pileup[:, b2i['A']:b2i['G']+1]
+    b = pileup[:, b2i['a']:b2i['t']+1] + pileup[:, b2i['A']:b2i['T']+1]
     # sum deletion counts (indexing in this way retains correct shape)
     d = pileup[:, b2i['d']:b2i['d']+1] + pileup[:, b2i['D']:b2i['D']+1]
     out = np.concatenate(

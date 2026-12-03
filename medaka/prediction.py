@@ -5,7 +5,8 @@ import queue
 import threading
 from timeit import default_timer as now
 
-from medaka.architectures.base_classes import ReadLevelFeaturesModel
+from medaka.architectures.base_classes import (
+    CountsMatrixModel, ReadLevelFeaturesModel)
 import medaka.common
 import medaka.datastore
 import medaka.features
@@ -25,9 +26,15 @@ def run_prediction(
     loader = DataLoader(
         bam, regions, batch_size,
         batch_cache_size=8, bam_workers=bam_workers,
-        feature_encoder=feature_encoder,
-        chunk_len=chunk_len, chunk_overlap=chunk_ovlp,
-        enable_chunking=enable_chunking)
+        batcher_kwargs=dict(
+            counts_matrix=(
+                isinstance(model, CountsMatrixModel) and
+                isinstance(feature_encoder,
+                           medaka.features.ReadAlignmentFeatureEncoder))),
+        samplegen_kwargs=dict(
+            feature_encoder=feature_encoder,
+            chunk_len=chunk_len, chunk_overlap=chunk_ovlp,
+            enable_chunking=enable_chunking))
 
     total_region_mbases = sum(r.size for r in regions) / 1e6
     logger.info(
@@ -191,8 +198,7 @@ def predict(args):
             msg = (
                 "WARNING: Using a read level features model on a CPU. This is "
                 "expected to be slow. To improve performance, consider "
-                "running on a GPU or using a counts matrix model, by "
-                "passing the '--fast' to medaka_consensus.")
+                "running on a GPU or using a counts matrix model.")
             logger.warning(msg)
 
     logger.info("Model device: {}".format(model.device()))
@@ -262,7 +268,7 @@ class DataLoader(object):
 
     def __init__(
             self, bam, regions, batch_size, batch_cache_size=8,
-            bam_workers=2, **kwargs):
+            bam_workers=2, batcher_kwargs={}, samplegen_kwargs={}):
         """Initialise data loading.
 
         Once constructed, iterating over this object will yield
@@ -275,8 +281,10 @@ class DataLoader(object):
         :param batch_cache_size: maximum number of inference batches
             to preload.
         :param bam_workers: number of worker threads for `.bam` reading.
-        :param kwargs: keyword arguments to use when creating
-            `features.SampleGenerator` instances.
+        :param batcher_kwargs: dict of keyword arguments to be passed to the
+            batch collater function.
+        :param samplegen_kwargs: dict of keyword arguments to use when
+            creating `features.SampleGenerator` instances.
         """
         self.logger = medaka.common.get_named_logger('DLoader')
         if min(batch_size, batch_cache_size, bam_workers) < 1:
@@ -424,6 +432,7 @@ class DataLoader(object):
                 self._samples.task_done()
                 if res is StopIteration:
                     nstops += 1
+                    self._samples.task_done()
                     if nstops == self.bam_workers:
                         break
                 else:

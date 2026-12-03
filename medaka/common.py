@@ -51,8 +51,8 @@ class Relationship(enum.Enum):
     reverse_overlap = 'The end of s2 overlaps the start of s1.'
     forward_abutted = 'The end of s1 abuts the start of s2.'
     reverse_abutted = 'The end of s2 abuts the start of s1.'
-    forward_gapped = 's2 follows s1 with a gab inbetween.'
-    reverse_gapped = 's1 follows s2 with a gab inbetween.'
+    forward_gapped = 's2 follows s1 with a gap inbetween.'
+    reverse_gapped = 's1 follows s2 with a gap inbetween.'
     s2_within_s1 = 's2 is fully contained within s1.'
     s1_within_s2 = 's1 is fully contained within s2.'
 
@@ -136,25 +136,26 @@ class Sample(_Sample):
     def counts_matrix(self):
         """Create a counts matrix representation of the pileup.
 
-        If the features are 2d, assume already a counts matrix, else calculate
-        from the read-level features array.
+        Features should be a 2d array with either numeric dtype for a counts
+        matrix, or a structured dtype for read-level features. The older format
+        of 3d read-level feature arrays are no longer supported and will raise
+        a `ValueError`.
         """
         if self.features.ndim != 2:
             raise ValueError(
-                "Features for counts matrices must be 2-dimensional. "
-                "3-D features for read-level array are no longer supported."
+                "Features must be a 2-dimensional array or structured array. "
+                "3-dimensional read-level feature arrays are not supported."
             )
-        if self.features.dtype.names is None:
+        if not self.has_structured_features:
             # if features are saved as counts matrices, simply return them
             return self.features
-
         # otherwise, if features have been saved as full alignment matrices
         # calculate the counts matrix from them.
         else:
             basecalls = self.features['basecall']
             strand = self.features['strand']
             positions = self.positions
-            y = np.zeros((basecalls.shape[0], 10))
+            y = np.zeros((basecalls.shape[0], len(base2index)))
             minor_inds = np.where(positions['minor'] > 0)
             major_pos_at_minor_inds = positions['major'][minor_inds]
             major_ind_at_minor_inds = np.searchsorted(
@@ -171,11 +172,10 @@ class Sample(_Sample):
                 if base == 'p':
                     # ignore pad token in counts matrix
                     continue
-
                 cur_for = np.sum(forward_mask*(basecalls == base_idx), axis=1)
                 cur_rev = np.sum(reverse_mask*(basecalls == base_idx), axis=1)
-                y[:, base2index[base]] = cur_for/depth
-                y[:, base2index[base.upper()]] = cur_rev/depth
+                y[:, base2index[base]] = cur_rev / depth
+                y[:, base2index[base.upper()]] = cur_for / depth
         return y
 
     @functools.cached_property

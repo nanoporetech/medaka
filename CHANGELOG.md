@@ -4,6 +4,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.3.0]
+### Added
+- Consensus polishing models for the v6.1.0 dorado hac model.
+- Updated version of the bacterial polishing model,`r1041_e82_400bps_bacterial_methylation_v2`.
+  This model will be selected by default when using the `--bacteria` flag.
+  This can be overridden to use the previous bacterial model by instead specifying
+  `-m r1041_e82_400bps_bacterial_methylation`.
+### Fixed
+- Stop emitting abpoa import warnings for non-tandem functions.
+- Correct strand direction for `Sample.counts_matrix` calculated from read-alignment
+  features.
+- Indexing error in `get_argmax_preds_from_pileup`.
+- Minor typos and updates to docstrings.
+- Fixed loading of default model for training when no model is provided.
+- Correctly emit a `task_done` event for all samples in Dataloader queue.
+- Fix GRUModel not respecting output channels, preventing loading of legacy SNP models.
+- Fix majority vote model to use `model_from_dict`.
+- Fix test loading of models to correctly propagate errors from threads.
+### Changed
+- License updated to Oxford Nanopore Technologies PLC. Public License Version 2.0.
+- Enable inference of `CountsMatrixModel`s from read-alignment features.
+- Updated logo.
+### Removed
+- Python 3.10 support (EOL).
+
 ## [v2.2.2]
 ### Added
 - Consensus models for v6.0.0 dorado hac model.

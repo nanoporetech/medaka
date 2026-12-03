@@ -1,4 +1,4 @@
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import as_completed, ThreadPoolExecutor
 import os
 import tempfile
 import unittest
@@ -66,7 +66,7 @@ class TestModelFiles(unittest.TestCase):
         """
         toml_dict = toml.loads(test_toml_str)
         model = medaka.models.model_from_dict(toml_dict)
-       
+
     def test_030_resolve_deprecated(self):
         name = 'r941_min_high_g351'
         with self.assertRaises(medaka.options.DeprecationError):
@@ -74,11 +74,23 @@ class TestModelFiles(unittest.TestCase):
 
     def test_999_load_all_models(self):
         with ThreadPoolExecutor(max_workers=4) as executor:
-            for name in medaka.options.allowed_models:
-                model_file = models.resolve_model(name)
-                executor.submit(self._load_one, args=[self, model_file])
+            fail_models = {}
+            futures = {
+                executor.submit(self._load_one, name): name
+                for name in medaka.options.allowed_models}
+            for future in as_completed(futures):
+                try:
+                    future.result()  # reraises any exception from the worker
+                except Exception as ex:
+                    fail_models[futures[future]] = ex
+        if len(fail_models) > 0:
+            msg = "Exceptions raised for models: {}".format(
+                '\n'.join(k + ": " + str(v) for k, v in fail_models.items())
+            )
+            self.fail(msg)
 
-    def _load_one(self, model_file):
+    def _load_one(self, name):
+        model_file = medaka.models.resolve_model(name)
         print(f"loading: {model_file}")
         with medaka.models.open_model(model_file) as ds:
             model = ds.load_model()
@@ -123,13 +135,12 @@ class TestScrapBasecaller(unittest.TestCase):
     def test_030_from_bam_consensus_bacteria(self):
         model = models.model_from_basecaller(self.bam, variant=False,
                                              bacteria=True)
-        self.assertEqual(model, "r1041_e82_400bps_bacterial_methylation")
+        self.assertEqual(model, "r1041_e82_400bps_bacterial_methylation_v2")
 
     def test_031_from_fastq_consensus_bacteria(self):
         model = models.model_from_basecaller(self.fastq, variant=False,
                                              bacteria=True)
-        self.assertEqual(model, "r1041_e82_400bps_bacterial_methylation")
-        
+        self.assertEqual(model, "r1041_e82_400bps_bacterial_methylation_v2")
 
 class TestMajorityModel(unittest.TestCase):
 

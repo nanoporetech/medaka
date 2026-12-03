@@ -1,5 +1,7 @@
 """Shared helpers for running abPOA consensus."""
 
+import wurlitzer
+
 import medaka
 import medaka.common
 from medaka.tandem.record_name import RecordName
@@ -30,9 +32,9 @@ def run_abpoa_consensus(
             "empty."
         )
 
-    if medaka.wurlitzer is None:
+    if wurlitzer is None:
         raise RuntimeError("wurlitzer is required for ABPOA consensus.")
-    with medaka.wurlitzer.pipes(bufsize=0) as (_out, err):
+    with wurlitzer.pipes(bufsize=0) as (_out, err):
         result = aligner.msa(
             seqs,
             out_cons=True,

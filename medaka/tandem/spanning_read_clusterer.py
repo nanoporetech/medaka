@@ -9,11 +9,11 @@ from itertools import filterfalse
 import edlib
 import numpy as np
 
-from medaka import abpoa
 import medaka.common
 import medaka.smolecule
 from medaka.tandem.abpoa_utils import run_abpoa_consensus
 from medaka.tandem.record_name import RecordName
+from medaka.tandem.tandem import abpoa
 
 
 class SpanningReadClusterer(ABC):

@@ -1,18 +1,14 @@
 
 include:
     - project: "epi2melabs/ci-templates"
-      file: "push-conda.yaml"
-    - project: "epi2melabs/ci-templates"
-      file: "push-github.yaml"
-    - project: "epi2melabs/ci-templates"
-      file: "snippets.yaml"
+      file:
+          - "push-conda.yaml"
+          - "push-github.yaml"
+          - "snippets.yaml"
+          - ".eks-tags.yaml"
 
 default:
-    tags:
-        - linux
-        - small
-        - standard
-        - x86_64
+    tags: !reference [.eks-small-standard-tags, tags]
 
 image: ${UBUNTU_IMAGE}:24.04
 
@@ -21,24 +17,16 @@ stages:
     - build
     - release
 
-# Install a particular Python and set PYTHON envvar for Makefile 
-.install-pyenv: &install-pyenv |
-    git clone https://github.com/pyenv/pyenv.git ~/.pyenv
-    export PYENV_ROOT="$HOME/.pyenv"
-    export PATH="$PYENV_ROOT/bin:$PATH"
-    PYTHON_CONFIGURE_OPTS="--enable-shared" pyenv install ${PYENV_VERSION}
-    export PYTHON=$(PYENV_VERSION=$PYENV_VERSION pyenv which python)
-
 .preparetest: &preparetest
     before_script:
         - export DEBIAN_FRONTEND=noninteractive
         - apt-get update -qq
         - apt-get install -y -qq 
-          gcc make cmake curl wget git
-          zlib1g-dev libbz2-dev liblzma-dev libncurses-dev libcurl4-gnutls-dev
+          gcc make cmake curl git
+          zlib1g-dev libbz2-dev liblzma-dev libcurl4-gnutls-dev
           libssl-dev libffi-dev valgrind
-          libreadline8 libreadline-dev sqlite3 libsqlite3-dev
-        - *install-pyenv
+        - !reference [.install, pyenv]
+        - !reference [.setup, pyenv-python]
 
 
 .minimal-python: &minimal-python
@@ -53,8 +41,11 @@ stages:
 # wheels to build to find out they forgot to update the log
 deploy-checks:
     stage: test
+    variables:
+        LICENSE_FILE: "ONT2-LICENSE"
+        CI_PROJECT_ROOT_NAMESPACE: "epi2melabs"   # needed to lookup gleeok repo
+        GLEEOK_PYTHON_VERSION: "3.12"
     script:
-        - export LICENSE_FILE="ONT-LICENSE"
         - !reference [.check, python-version]
         - !reference [.check, changelog]
         - !reference [.check, license]
@@ -75,16 +66,15 @@ pytest: &pytest
         - make test-variants
     parallel:
         matrix:
-            - PYENV_VERSION: 3.10.14
-            - PYENV_VERSION: 3.11.9
-            - PYENV_VERSION: 3.12.10
-            - PYENV_VERSION: 3.13.9
+            # version specifiers x.y cause the CI linter to fail unless quoted:
+            # jobs:pytest:parallel:matrix:variables config should be a hash of key value pairs, value can be an array
+            - PYENV_VERSION: ["3.11", "3.12", "3.13"]
 
 
 test-mem-check:
     stage: test
     variables:
-        PYENV_VERSION: 3.10.17
+        PYENV_VERSION: 3.11
     <<: *preparetest
     script:
         - make mem_check
@@ -98,7 +88,7 @@ build:sdist:
     stage: build
     <<: *preparetest
     variables:
-        PYENV_VERSION: 3.10.14
+        PYENV_VERSION: 3.11
     script:
         - make sdist
     artifacts:
@@ -127,21 +117,17 @@ wheels-2_28:
         - dnf install -y libffi-devel
     parallel:
         matrix:
-            - PYWHEEL: [10, 11, 12, 13]
+            - PYWHEEL: [11, 12, 13]
               COMPUTE: ["cpu"]
               FLAVOUR: ["2_28"]
 
 
 wheels-arm-2_28:
     extends: .many-linux
-    tags:
-        - linux
-        - small
-        - standard
-        - arm64
+    tags: !reference [.eks-aarch64-small-standard-tags, tags]
     parallel:
         matrix:
-            - PYWHEEL: [10, 11, 12, 13]
+            - PYWHEEL: [11, 12, 13]
               COMPUTE: ["cpu"]
               FLAVOUR: ["2_28"]
 
@@ -161,26 +147,20 @@ wheels-arm-2_28:
         - . ./pypi_build/bin/activate
         - pip install cibuildwheel
         - make scripts/mini_align
-        - CIBW_BUILD=cp3${PYWHEEL}-macosx_${arch} MACOSX_DEPLOYMENT_TARGET=12 CIBW_ENVIRONMENT="MEDAKA_LINK_ARGS='-L/opt/homebrew/lib' MEDAKA_DIST=1" cibuildwheel --output-dir wheelhouse-final
+        - CIBW_BUILD=cp3${PYWHEEL}-macosx_${arch} MACOSX_DEPLOYMENT_TARGET=26.0 CIBW_ENVIRONMENT="MEDAKA_LINK_ARGS='-L/opt/homebrew/lib' MEDAKA_DIST=1" cibuildwheel --output-dir wheelhouse-final
     artifacts:
         paths:
             - wheelhouse-final/*.whl
     parallel:
         matrix:
-            # 8 gives grief with wanted to add -mtune=haswell \:D/
-            # suggests platform.machine() isn't reported correctly
-            - PYWHEEL: [10, 11, 12, 13]
+            - PYWHEEL: [11, 12, 13]
 
 
 macOS-arm64-wheel:
     extends: .mac-wheel
     variables:
         arch: arm64
-    tags:
-        - macos
-        - oxford
-        - arm
-        - shell
+    tags: !reference [.deploy-conda-mac-arm, tags]
 
 
 # macOS-x64-wheel:
@@ -260,15 +240,17 @@ push-pypi:
     setup-gh-repo:
         - git config --global user.email "research.git@nanoporetech.com"
         - git config --global user.name "ontresearch"
+        - gh auth setup-git --hostname github.com
         - gh auth status  # check auth status
 
 # Send all tags matching vX.Y.Z to github (code and release)
 push-github:
-    image: ${UBUNTU_IMAGE}:24.04  # if not set, resolves to 20.04 which is missing uv index
     variables:
         GH_NAMESPACE: "nanoporetech"
         GH_TOKEN: ${RESEARCH_BOT_GH_TOKEN}
         GITHUB_AUTH_SCOPES: ""
+        CI_PROJECT_ROOT_NAMESPACE: "epi2melabs"   # needed to lookup gleeok repo
+        GLEEOK_PYTHON_VERSION: "3.12"
     
 
 # Deploy to conda - need to rebuild because the template code

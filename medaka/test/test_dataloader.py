@@ -33,9 +33,10 @@ class TestDataLoader(unittest.TestCase):
         loader = DataLoader(
             bam, regions, batch_size,
             batch_cache_size=4, bam_workers=4,
-            feature_encoder=ReadAlignmentFeatureEncoder() if read_level else CountsFeatureEncoder(),
-            chunk_len=chunk_len, chunk_overlap=chunk_overlap,
-            enable_chunking=True)
+            samplegen_kwargs=dict(
+                feature_encoder=ReadAlignmentFeatureEncoder() if read_level else CountsFeatureEncoder(),
+                chunk_len=chunk_len, chunk_overlap=chunk_overlap,
+                enable_chunking=True))
         batches = list(x[1] for x in loader)
         self.assertEqual(len(loader.remainders), exp_remains)
         total_samples = sum(len(b.read_level_features if b.read_level_features is not None else b.counts_matrix) for b in batches)

@@ -30,7 +30,7 @@ fi
 
 rm -rf libhts.a bincache/*
 make scripts/mini_align clean libhts.a
-mkdir -p wheelhouse
+mkdir -p wheelhouse wheelhouse-raw
 # this only exists after building libhts
 LIBDEFLATE=$(ls -d ${PWD}/submodules/libdeflate-*/)
 echo "LIBDEFLATE = '${LIBDEFLATE}'"
@@ -49,16 +49,21 @@ for minor in $@; do
     PYBIN="/opt/python/cp3${minor}-cp3${minor}/bin"
     # auditwheel/issues/102
     "${PYBIN}"/pip install --upgrade setuptools pip wheel cffi
-    "${PYBIN}"/pip wheel --prefer-binary --no-dependencies . -w ./wheelhouse/
+    "${PYBIN}"/pip wheel --prefer-binary --no-dependencies . -w ./wheelhouse-raw/
 done
 
 
 # Bundle external shared libraries into the wheels
-export LD_LIBRARY_PATH=$PWD/libdeflate
-for whl in "wheelhouse/${PACKAGE_FILE_NAME}"*.whl; do
+# (repaired wheels go to a separate dir so the unrepaired ones can't be installed by mistake)
+for whl in "wheelhouse-raw/${PACKAGE_FILE_NAME}"*.whl; do
     LD_LIBRARY_PATH=${LIBDEFLATE} auditwheel repair "${whl}" -w ./wheelhouse/
 done
 unset LD_LIBRARY_PATH
+
+# libdeflate must have been bundled into the repaired wheels
+for whl in wheelhouse/${PACKAGE_FILE_NAME}*manylinux*.whl; do
+    unzip -l "${whl}" | grep -q 'libdeflate'
+done
 
 
 ## Install packages
@@ -66,7 +71,7 @@ if [[ "${DO_COUNT_TEST}" == "1" ]]; then
     for minor in $@; do
         PYBIN="/opt/python/cp3${minor}-cp3${minor}/bin"
         "${PYBIN}"/pip install --use-pep517 --prefer-binary -r requirements.txt ${extra_index}
-        "${PYBIN}"/pip install "${PACKAGE_NAME}" --no-index -f ./wheelhouse
+        "${PYBIN}"/pip install wheelhouse/${PACKAGE_NAME}*-cp3${minor}-*manylinux*.whl --no-deps
         "${PYBIN}"/medaka_counts --print medaka/test/data/test_reads.bam utg000001l:10000-10010
     done
 fi

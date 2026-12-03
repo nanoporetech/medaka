@@ -1,8 +1,10 @@
-from copy import deepcopy
+import copy
 import unittest
 import numpy as np
+from numpy.lib import recfunctions as rfn
 import os
 
+import medaka.common
 from medaka.common import Region, Relationship, Sample, OverlapException
 import medaka.labels
 
@@ -177,7 +179,7 @@ class TestSample(unittest.TestCase):
     def test_eq(self):
         for sample in self.samples:
            self.assertEqual(sample, sample)
-           self.assertEqual(sample, deepcopy(sample))
+           self.assertEqual(sample, copy.deepcopy(sample))
 
     def test_not_eq(self):
         for sample1, sample2 in zip(self.samples[:-1], self.samples[1:]):
@@ -250,8 +252,8 @@ class TestSample(unittest.TestCase):
         #   reverse_overlap = 'The end of s2 overlaps the start of s1.'
         #   forward_abutted = 'The end of s1 abuts the start of s2.'
         #   reverse_abutted = 'The end of s2 abuts the start of s1.'
-        #   forward_gapped = 's2 follows s1 with a gab inbetween.'
-        #   reverse_gapped = 's1 follows s2 with a gab inbetween.'
+        #   forward_gapped = 's2 follows s1 with a gap inbetween.'
+        #   reverse_gapped = 's1 follows s2 with a gap inbetween.'
         #   s2_within_s1 = 's2 is fully contained within s1.'
         #   s1_within_s2 = 's1 is fully contained within s2.'
 
@@ -394,17 +396,106 @@ class TestSample(unittest.TestCase):
                 self.assertEqual(got, expt, msg="Failed for case {} slice {}".format(i, j))
 
     def test_sample_counts_matrix_and_read_level_features(self):
-        samples, _ = get_test_samples(num_train=1, num_test=1, chunk_size=10, read_level_features=True)
-        sample = samples[0]
-        assert sample.counts_matrix.ndim == 2
-        assert sample.counts_matrix.dtype.name == 'float64'
-        # check is structured array with expected fields and not standard ndarray
-        assert isinstance(sample.features, np.ndarray)
-        assert sample.features.dtype.names is not None
-        # minimal set of expected fields for read-level features
-        expected_field_names = ('basecall', 'qscore', 'strand', 'dwell')
-        for fname in expected_field_names:
-            assert fname in sample.features.dtype.names
+        # sample generated from `.mock_data.simple_data`
+        # from `AlignmentMatrixTest.test_030_bams_to_training_samples_simple`
+        features_array = np.array([
+            [
+            # read 1
+                [1, 0, 1, 40],
+                [2, 0, 1, 40],
+                [1, 0, 1, 40],
+                [4, 0, 1, 40],
+                [5, 0, 1, 40],
+                [3, 0, 1, 40],
+                [1, 0, 1, 40],
+                [4, 0, 1, 40],
+                [3, 0, 1, 40],
+            ], [
+            # read 2
+                [1, 0, 1, 10],
+                [2, 1, 1, 10],
+                [1, 4, 1, 10],
+                [5, 0, 1, 10],
+                [5, 0, 1, 10],
+                [3, 1, 1, 10],
+                [1, 1, 1, 10],
+                [4, 1, 1, 10],
+                [3, 2, 1, 10],
+            ], [
+            # read 3
+                [1, 2, 0, 16],
+                [2, 1, 0, 16],
+                [1, 4, 0, 16],
+                [4, 5, 0, 16],
+                [1, 1, 0, 16],
+                [3, 1, 0, 16],
+                [1, 1, 0, 16],
+                [4, 2, 0, 16],
+                [3, 1, 0, 16],
+            ], [
+            # read 4
+                [1,  2, 0, 24],
+                [2,  1, 0, 24],
+                [1,  4, 0, 24],
+                [2,  1, 0, 24],
+                [5,  0, 0, 24],
+                [3,  1, 0, 24],
+                [1,  1, 0, 24],
+                [4,  2, 0, 24],
+                [3,  1, 0, 24],
+            ]
+        ]).swapaxes(0, 1)
+        # from CountsTest.test_032_bams_to_training_samples_sym_indels
+        expected_counts_matrix = np.array([
+            [0.5 , 0.  , 0.  , 0.  , 0.5 , 0.  , 0.  , 0.  , 0.  , 0.  ],
+            [0.  , 0.5 , 0.  , 0.  , 0.  , 0.5 , 0.  , 0.  , 0.  , 0.  ],
+            [0.5 , 0.  , 0.  , 0.  , 0.5 , 0.  , 0.  , 0.  , 0.  , 0.  ],
+            [0.  , 0.25, 0.  , 0.25, 0.  , 0.  , 0.  , 0.25, 0.  , 0.25],
+            [0.25, 0.  , 0.  , 0.  , 0.  , 0.  , 0.  , 0.  , 0.25, 0.5 ],
+            [0.  , 0.  , 0.5 , 0.  , 0.  , 0.  , 0.5 , 0.  , 0.  , 0.  ],
+            [0.5 , 0.  , 0.  , 0.  , 0.5 , 0.  , 0.  , 0.  , 0.  , 0.  ],
+            [0.  , 0.  , 0.  , 0.5 , 0.  , 0.  , 0.  , 0.5 , 0.  , 0.  ],
+            [0.  , 0.  , 0.5 , 0.  , 0.  , 0.  , 0.5 , 0.  , 0.  , 0.  ],
+        ])
+
+        # should fail because not a structured array
+        bad_sample = Sample(
+            ref_name='ref',
+            features=features_array,
+            labels=None,
+            ref_seq=None,
+            positions=np.array([
+                (0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (4, 0), (5, 0), (6, 0), (7, 0)],
+                dtype=[('major', '<i8'), ('minor', '<i8')]),
+            label_probs=None,
+            depth=np.array(9 * [10]),
+        )
+        with self.assertRaises(ValueError):
+            _ = bad_sample.counts_matrix
+
+        # should work with a structured array
+        structured_array = rfn.unstructured_to_structured(
+            features_array,
+            dtype=np.dtype([
+                ('basecall', 'int8'),
+                ('qscore', 'int8'),
+                ('strand', 'int8'),
+                ('mapq', 'int8'),
+            ])
+        )
+        sample = Sample(
+            ref_name='ref',
+            features=structured_array,
+            labels=None,
+            ref_seq=None,
+            positions=np.array([
+                (0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (4, 0), (5, 0), (6, 0), (7, 0)],
+                dtype=[('major', '<i8'), ('minor', '<i8')]),
+            label_probs=None,
+            depth=np.array(9 * [10]),
+        )
+        # check counts_matrix shape and type
+        self.assertTrue(np.all(sample.counts_matrix == expected_counts_matrix))
 
 
 class TestTrimSamples(unittest.TestCase):
